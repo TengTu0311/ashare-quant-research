@@ -1,0 +1,21 @@
+# 数据只存服务器，本地不纳入 git（哪怕本地有缓存也忽略）
+data/
+*.parquet
+*.csv.gz
+*.h5
+*.feather
+
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+env/
+
+# 系统
+.DS_Store
+*.log
+logs/
+
+# 大图/中间产物可按需忽略；小结果图默认保留在 results/ 纳入 git
+results/*.tmp.png
