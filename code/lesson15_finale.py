@@ -83,7 +83,7 @@ for T in dates:
     wb = wb / wb.sum()
     X = np.column_stack([B, np.ones(len(df))])
     coef, *_ = np.linalg.lstsq(X, df["fwd"].values, rcond=None)
-    snaps.append({"B": B, "alpha": alpha, "wb": wb, "fwd": df["fwd"].values,
+    snaps.append({"B": B, "alpha": alpha, "wb": wb, "fwd": df["fwd"].values, "date": T,
                   "codes": df["code"].values, "resid": df["fwd"].values - X @ coef, "ind": df["industry"].values})
     facret.append(coef[:K])
 
@@ -135,7 +135,7 @@ for i in range(WARM, nS):
     if sols["lp"] is None or sols["mv"] is None:
         continue
     bench = s["wb"] @ s["fwd"]
-    out = {}
+    out = {"date": s["date"], "bench": float(bench)}
     for k, w in sols.items():
         ws = pd.Series(w, index=s["codes"])
         pv = prev[k] if prev[k] is not None else pd.Series(s["wb"], index=s["codes"])
@@ -193,3 +193,33 @@ for lab in ax2.get_xticklabels():
 fig.tight_layout()
 fig.savefig(f"results/lesson15_finale_{UNI}.png", dpi=130)
 print(f"图已保存 results/lesson15_finale_{UNI}.png")
+
+# ---- 净值走势图(经典策略成绩单) ----
+dts = pd.to_datetime(R["date"]).values
+strat = (1 + (R["mv_net"] + R["bench"])).cumprod().values      # 策略净值(扣成本)
+benchn = (1 + R["bench"]).cumprod().values                     # 基准净值
+excess = (1 + R["mv_net"]).cumprod().values                    # 超额(alpha)净值
+yrs = len(R) / ann
+s_ann = strat[-1] ** (1 / yrs) - 1
+b_ann = benchn[-1] ** (1 / yrs) - 1
+e_ann = excess[-1] ** (1 / yrs) - 1
+ir = perf("mv_net")[2]
+exc_dd = (excess / np.maximum.accumulate(excess) - 1)
+mdd = exc_dd.min()
+
+fig2, (axa, axb) = plt.subplots(2, 1, figsize=(12, 7), gridspec_kw={"height_ratios": [2.6, 1]}, sharex=True)
+axa.plot(dts, strat, color="#c0392b", lw=2.0, label="Strategy (enhanced), net of cost")
+axa.plot(dts, benchn, color="#7f8c8d", lw=1.6, label="Benchmark (ZZ500 proxy)")
+axa.plot(dts, excess, color="#27ae60", lw=1.6, ls="--", label="Excess / alpha (strategy / benchmark)")
+axa.set_ylabel("net value (start = 1.0)")
+axa.legend(loc="upper left", fontsize=9)
+axa.grid(alpha=0.3)
+axa.set_title(f"ZZ500 Index Enhancement — Net Value Curve ({UNI})\n"
+              f"strategy {s_ann*100:.1f}%/yr  vs  benchmark {b_ann*100:.1f}%/yr   |   "
+              f"excess {e_ann*100:.1f}%/yr · IR {ir:.2f} · excess MaxDD {mdd*100:.1f}%")
+axb.fill_between(dts, exc_dd * 100, 0, color="#27ae60", alpha=0.35)
+axb.set_ylabel("excess\ndrawdown %")
+axb.grid(alpha=0.3)
+fig2.tight_layout()
+fig2.savefig(f"results/lesson15_navcurve_{UNI}.png", dpi=130)
+print(f"图已保存 results/lesson15_navcurve_{UNI}.png")
