@@ -18,13 +18,15 @@ dl = DataLayer("data/parquet/zz500_raw_daily.parquet", "data/parquet/fin_pit.par
 days = dl.trading_days()
 print(f"① 交易日历: {days.iloc[0].date()} ~ {days.iloc[-1].date()}, 共 {len(days)} 个交易日")
 
-# 2) T 日可交易池
-T = "2024-06-19"
-u = dl.tradeable(T)
-print(f"\n② [{T}] 可交易池:")
-print(f"   有行情 {len(u)} 只 | 可买 {int(u.can_buy.sum())} | 可卖 {int(u.can_sell.sum())}")
-print(f"   剔除原因: 一字涨停(不可买) {int(u.yizi_up.sum())}, "
-      f"一字跌停(不可卖) {int(u.yizi_down.sum())}, 次新股 {int(u.is_new.sum())}")
+# 2) T 日可交易池（含回测头部日期，验证 is_new 修复：头部不再整池误判次新）
+print("\n② 可交易池:")
+for T in ["2022-02-10", "2024-06-19"]:
+    u = dl.tradeable(T)
+    print(f"   [{T}] 有行情 {len(u)} | 可买 {int(u.can_buy.sum())} | 可卖 {int(u.can_sell.sum())}"
+          f" | 一字涨停 {int(u.yizi_up.sum())} 一字跌停 {int(u.yizi_down.sum())} 次新 {int(u.is_new.sum())}")
+# 空分支不再崩溃：非交易日返回带全列的空表
+wk = dl.tradeable("2024-06-22")   # 周六
+print(f"   [2024-06-22 周六] 返回行数 {len(wk)}, 含列 can_buy? {'can_buy' in wk.columns}")
 
 # 3) PIT as-of: 同一报告期的信息随时间逐渐可见
 print("\n③ asof_financials(只看已公告) 在不同日期看到的'最新报告期'分布:")
