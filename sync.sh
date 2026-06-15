@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# 本地 <-> 服务器(your-ssh-host) 同步助手
+# 本地 <-> 计算服务器 同步助手
 # 设计: 代码/笔记/结果以本地为真相源(git管理)，数据与计算在服务器。
+# 配置: 真实服务器/路径放在 git 忽略的 sync.local(见 sync.local.example)。
 set -euo pipefail
 
-SERVER="your-ssh-host"                                  # ~/.ssh/config 已配(经 your-ssh-jump 跳板)
-RDIR="data/qt-quant"                                 # 远端项目目录(相对 home)
-PY="/home/<user>/data/miniconda3/envs/qt/bin/python"     # 服务器 qt 环境的 python
+# 本地私有配置(不进 git); 没有则用占位符默认值
+[ -f "$(dirname "$0")/sync.local" ] && source "$(dirname "$0")/sync.local"
+SERVER="${QT_SERVER:-your-ssh-host}"          # ~/.ssh/config 里的别名
+RDIR="${QT_RDIR:-data/qt-quant}"              # 远端项目目录(相对 home)
+PY="${QT_PY:-python}"                         # 服务器上目标环境的 python
 
 push(){ rsync -avz --delete --exclude __pycache__ ./code/ "$SERVER:$RDIR/code/"; }
 pull(){ rsync -avz "$SERVER:$RDIR/results/" ./results/; }

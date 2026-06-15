@@ -17,5 +17,8 @@ env/
 *.log
 logs/
 
+# 私有配置(含服务器/路径), 不进 git
+sync.local
+
 # 大图/中间产物可按需忽略；小结果图默认保留在 results/ 纳入 git
 results/*.tmp.png
